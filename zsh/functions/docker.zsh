@@ -1,29 +1,29 @@
 d-restart(){
-  docker restart $1
+  docker restart "$1"
 }
 
 d-stop(){
-  docker stop $1
+  docker stop "$1"
 }
 
 d-start(){
-  docker start $1
+  docker start "$1"
 }
 
 d-logs(){
-  docker logs $1 -f --tail 100
+  docker logs "$1" -f --tail 100
 }
 
 d-exec(){
-  docker exec -it $1 /bin/bash
+  docker exec -it "$1" /bin/bash
 }
 
 d-rm(){
-  docker rm $1
+  docker rm "$1"
 }
 
 d-rmi(){
-  docker rmi $1
+  docker rmi "$1"
 }
 
 d-ps(){
@@ -37,14 +37,14 @@ d-psa(){
 # Completion function for Docker container names
 _docker_containers() {
   local containers
-  containers=($(docker ps -a --format '{{.Names}}'))
+  containers=(${(f)"$(docker ps -a --format '{{.Names}}' 2>/dev/null)"})
   _describe 'containers' containers
 }
 
 # Completion function for Docker image names
 _docker_images() {
   local images
-  images=($(docker images --format '{{.Repository}}:{{.Tag}}'))
+  images=(${(f)"$(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null)"})
   _describe 'images' images
 }
 
@@ -56,5 +56,3 @@ compdef _docker_containers d-logs
 compdef _docker_containers d-exec
 compdef _docker_containers d-rm
 compdef _docker_images d-rmi
-compdef _docker_containers d-ps
-compdef _docker_containers d-psa

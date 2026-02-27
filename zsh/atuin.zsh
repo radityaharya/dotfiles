@@ -1,18 +1,17 @@
-eval "$(atuin init zsh)"
-
-if ! grep -q "sync_address" "$HOME/.config/atuin/config.toml" 2>/dev/null; then
-  echo "Warning: Atuin server configuration not found"
+if ! command -v atuin >/dev/null 2>&1; then
+  return
 fi
 
-# Source variables if logged in
-if atuin status | grep -q "Username"; then
-  if timeout 2s atuin dotfiles var list >/dev/null 2>&1; then
-    eval "$(timeout 2s atuin dotfiles var list | sed 's/=\(.*\)$/="\1"/')"
-  else
-    echo "Error: Retrieving variables timed out. Check server connectivity."
-  fi
-else
-  echo "Error: Not logged in to Atuin. Run 'atuin login' and check server configuration."
+_atuin_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/atuin-init.zsh"
+mkdir -p "${_atuin_cache:h}"
+if [[ ! -s "$_atuin_cache" || "${commands[atuin]}" -nt "$_atuin_cache" ]]; then
+  "${commands[atuin]}" init zsh >| "$_atuin_cache" 2>/dev/null
 fi
+[[ -s "$_atuin_cache" ]] && source "$_atuin_cache"
+unset _atuin_cache
 
-atuin status >/dev/null 2>&1 || echo "Warning: Atuin service may not be running properly"
+# Optional startup checks. Disabled by default to keep shell startup fast.
+if [[ "${ATUIN_STARTUP_CHECK:-0}" == "1" ]]; then
+  [[ -f "$HOME/.config/atuin/config.toml" ]] || print -u2 "Warning: Atuin config not found"
+  atuin status >/dev/null 2>&1 || print -u2 "Warning: Atuin may not be configured"
+fi

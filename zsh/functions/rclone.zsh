@@ -1,7 +1,7 @@
 rc-mount(){
-  sudo rclone mount $1: $2 --allow-other -vvv &
+  sudo rclone mount "$1:" "$2" --allow-other -vvv &
   RCLONE_PID=$!
-  trap "fusermount -u $2; kill $RCLONE_PID" EXIT
+  trap "fusermount -u '$2'; kill $RCLONE_PID" EXIT
   wait $RCLONE_PID
 }
 
@@ -26,22 +26,18 @@ rc-copy() {
 
 # Completion for rc-mount
 _rc_mount() {
+  local curcontext="$curcontext" state line
+  typeset -A opt_args
   local -a remotes
-  local -a directories
-
-  remotes=($(rclone listremotes | sed 's/://g'))
-  directories=($(compgen -d))
+  remotes=(${${(f)"$(rclone listremotes 2>/dev/null)"}%:})
 
   _arguments \
     '1:remote name:->remotes' \
-    '2:local directory:->directories' && return 0
+    '2:local directory:_files -/' && return 0
 
   case $state in
     remotes)
       _describe -t remotes 'rclone remotes' remotes
-      ;;
-    directories)
-      _describe -t directories 'local directories' directories
       ;;
   esac
 }
@@ -49,11 +45,10 @@ _rc_mount() {
 compdef _rc_mount rc-mount
 
 _rc_copy() {
+  local curcontext="$curcontext" state line
+  typeset -A opt_args
   local -a remotes
-  local -a directories
-
-  remotes=($(rclone listremotes | sed 's/://g'))
-  directories=($(compgen -d))
+  remotes=(${${(f)"$(rclone listremotes 2>/dev/null)"}%:})
 
   _arguments \
     '1:source:->sources' \
@@ -61,10 +56,12 @@ _rc_copy() {
 
   case $state in
     sources)
-      _describe -t sources 'sources' remotes directories
+      _describe -t remotes 'rclone remotes' remotes
+      _files -/
       ;;
     destinations)
-      _describe -t destinations 'destinations' remotes directories
+      _describe -t remotes 'rclone remotes' remotes
+      _files -/
       ;;
   esac
 }

@@ -16,8 +16,10 @@ jctl() {
 }
 
 _jctl() {
+  local curcontext="$curcontext" state line
+  typeset -A opt_args
   local -a services
-  services=($(systemctl list-units --type=service --no-pager --no-legend | awk '{print $1}'))
+  services=(${${(f)"$(systemctl list-units --type=service --no-pager --no-legend 2>/dev/null)"}%% *})
 
   _arguments \
     '-h[Print help]' \
