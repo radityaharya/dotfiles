@@ -1,6 +1,10 @@
 [[ -r "${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git/zinit.zsh" ]] || return
 source "${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git/zinit.zsh"
 
+# Completion definitions only extend $fpath, so load them before .zshrc runs compinit.
+zinit ice blockf lucid
+zinit light zsh-users/zsh-completions
+
 zinit wait lucid for \
   OMZP::git \
   OMZP::sudo \
@@ -8,13 +12,12 @@ zinit wait lucid for \
   OMZP::command-not-found \
   OMZP::systemd
 
-zinit wait lucid for \
-  atinit"zicompinit; zicdreplay" \
-  zdharma-continuum/fast-syntax-highlighting \
-  blockf \
-  zsh-users/zsh-completions \
-  atload"!_zsh_autosuggest_start" \
-  zsh-users/zsh-autosuggestions
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=100
 
-zinit ice wait"0" lucid
-zinit load Aloxaf/fzf-tab
+zinit wait lucid for \
+  atload"zicdreplay" \
+  zdharma-continuum/fast-syntax-highlighting \
+  atload"!_zsh_autosuggest_start" \
+  zsh-users/zsh-autosuggestions \
+  Aloxaf/fzf-tab

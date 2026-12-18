@@ -5,8 +5,11 @@ export GPG_TTY="${TTY:-$(tty)}"
 export FLYCTL_INSTALL="$HOME/.fly"
 export PNPM_HOME="$HOME/.local/share/pnpm"
 export BUN_INSTALL="$HOME/.bun"
+export ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 
-typeset -U path PATH
+typeset -U path PATH fpath
+zmodload zsh/datetime
+[[ -d "$ZSH_CACHE_DIR" ]] || mkdir -p "$ZSH_CACHE_DIR"
 
 __source_if_exists() {
   [[ -r "$1" ]] && source "$1"
@@ -22,23 +25,22 @@ __lazy_source_and_run() {
   "$fn" "$@"
 }
 
+# UUIDv7-shaped id without spawning a process.
+__uuid7() {
+  local ms=$(( ${EPOCHREALTIME%.*} * 1000 + 10#${${EPOCHREALTIME#*.}[1,3]} ))
+  printf '%012x7%03x%04x%06x%06x' $ms $(( RANDOM & 0xfff )) $(( (RANDOM & 0x3fff) | 0x8000 )) \
+    $(( (RANDOM << 9) ^ RANDOM )) $(( (RANDOM << 9) ^ RANDOM ))
+}
+
 if [[ -f "$HOME/.env" ]]; then
   set -a
   source "$HOME/.env"
   set +a
 fi
 
-# SSH agent setup only for login shells
-if [[ -o login ]]; then
-  if [[ -z "$SSH_AUTH_SOCK" ]]; then
-    eval "$(ssh-agent -s)" >/dev/null 2>&1
-  fi
-
-  if ! ssh-add -l >/dev/null 2>&1; then
-    for key in "$HOME/.ssh/id_rsa" "$HOME/.ssh/id_ed25519" "$HOME/.ssh/id_ecdsa"; do
-      [[ -f "$key" ]] && ssh-add "$key" >/dev/null 2>&1
-    done
-  fi
+# Reuse the persistent gpg-agent SSH socket instead of starting an ssh-agent per shell.
+if [[ -z "$SSH_AUTH_SOCK" && -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/gnupg/S.gpg-agent.ssh" ]]; then
+  export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$UID}/gnupg/S.gpg-agent.ssh"
 fi
 
 if [[ -f "$HOME/.global.env" ]]; then
@@ -60,40 +62,27 @@ if [[ -f "$HOME/.global.env" ]]; then
   set +a
 fi
 
-_tailscale_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/tailscale-ipv4"
-_tailscale_stamp="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/tailscale-ipv4.ts"
-typeset -i _tailscale_ttl _tailscale_now _tailscale_last
-_tailscale_ttl="${TAILSCALE_IP_CACHE_TTL:-300}"
-
+# Tailscale IP for the prompt: read from cache, refresh in the background when stale.
+_tailscale_cache="$ZSH_CACHE_DIR/tailscale-ipv4"
 if [[ -z "$TAILSCALE_IP" && -r "$_tailscale_cache" ]]; then
   read -r TAILSCALE_IP <"$_tailscale_cache"
   export TAILSCALE_IP
 fi
 
-if (( $+commands[tailscale] )) && pgrep -x tailscaled >/dev/null 2>&1; then
-  _tailscale_now="${EPOCHSECONDS:-0}"
-  if (( _tailscale_now == 0 )); then
-    _tailscale_now="$(date +%s)"
-  fi
-
-  _tailscale_last=0
-  if [[ -r "$_tailscale_stamp" ]]; then
-    read -r _tailscale_last <"$_tailscale_stamp"
-  fi
-
-  if (( _tailscale_last <= 0 || (_tailscale_now - _tailscale_last) >= _tailscale_ttl )); then
+if (( $+commands[tailscale] )) && [[ -S /var/run/tailscale/tailscaled.sock ]]; then
+  zmodload -F zsh/stat b:zstat 2>/dev/null
+  typeset -i _tailscale_mtime=0
+  [[ -e "$_tailscale_cache" ]] && _tailscale_mtime=$(zstat +mtime -- "$_tailscale_cache" 2>/dev/null)
+  if (( EPOCHSECONDS - _tailscale_mtime >= ${TAILSCALE_IP_CACHE_TTL:-300} )); then
     (
       _new_ip="$(tailscale ip -4 2>/dev/null)"
       _new_ip="${_new_ip%%$'\n'*}"
-      if [[ -n "$_new_ip" ]]; then
-        mkdir -p "${_tailscale_cache:h}"
-        print -r -- "$_new_ip" >| "$_tailscale_cache"
-        print -r -- "${EPOCHSECONDS:-$(date +%s)}" >| "$_tailscale_stamp"
-      fi
+      [[ -n "$_new_ip" ]] && print -r -- "$_new_ip" >| "$_tailscale_cache"
     ) &!
   fi
+  unset _tailscale_mtime
 fi
-unset _tailscale_cache _tailscale_stamp _tailscale_ttl _tailscale_now _tailscale_last
+unset _tailscale_cache
 
 path=(
   "$HOME/.opencode/bin"
@@ -126,13 +115,14 @@ fi
 # Homebrew
 __source_if_exists "$HOME/dotfiles/zsh/homebrew.zsh"
 
-# Oh-My-Posh
+# Oh-My-Posh (cached init; session id is per shell, not baked into the cache)
 if (( $+commands[oh-my-posh] )); then
-  _omp_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/oh-my-posh-init.zsh"
+  _omp_cache="$ZSH_CACHE_DIR/oh-my-posh-init.zsh"
   if [[ ! -s "$_omp_cache" || "$HOME/dotfiles/omp.json" -nt "$_omp_cache" || "${commands[oh-my-posh]}" -nt "$_omp_cache" ]]; then
-    mkdir -p "${_omp_cache:h}"
-    "${commands[oh-my-posh]}" init zsh --config "$HOME/dotfiles/omp.json" >| "$_omp_cache" 2>/dev/null
+    "${commands[oh-my-posh]}" init zsh --config "$HOME/dotfiles/omp.json" 2>/dev/null \
+      | sed 's/export POSH_SESSION_ID="[^"]*";[[:space:]]*//' >| "$_omp_cache"
   fi
+  export POSH_SESSION_ID="$(__uuid7)"
   __source_if_exists "$_omp_cache"
   unset _omp_cache
 fi
@@ -160,25 +150,29 @@ __source_if_exists "$HOME/dotfiles/zsh/aliases.zsh"
 # Bun completion path before compinit
 if [[ -s "$HOME/.bun/_bun" ]]; then
   fpath=("$HOME/.bun" $fpath)
-elif command -v bun >/dev/null 2>&1; then
+elif (( $+commands[bun] )); then
   mkdir -p "$HOME/.bun" 2>/dev/null
   bun completions >"$HOME/.bun/_bun" 2>/dev/null
   [[ -s "$HOME/.bun/_bun" ]] && fpath=("$HOME/.bun" $fpath)
 fi
 
-# Completion cache
+# Completion: full security check at most once a day, otherwise trust the dump.
 autoload -Uz compinit
 zstyle ':completion:*' use-cache on
-zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+zstyle ':completion:*' cache-path "$ZSH_CACHE_DIR"
 
-_zcompdump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/.zcompdump-${ZSH_VERSION}"
-mkdir -p "${_zcompdump:h}"
-if [[ -f "$_zcompdump" ]]; then
+_zcompdump="$ZSH_CACHE_DIR/.zcompdump-${ZSH_VERSION}"
+_zcompdump_stale=( "$_zcompdump"(N.mh+24) )
+if [[ -s "$_zcompdump" && -z "$_zcompdump_stale" ]]; then
   compinit -C -d "$_zcompdump"
 else
-  compinit -d "$_zcompdump"
+  compinit -i -d "$_zcompdump"
+  touch "$_zcompdump"
 fi
-unset _zcompdump
+if [[ ! -s "$_zcompdump.zwc" || "$_zcompdump" -nt "$_zcompdump.zwc" ]]; then
+  zcompile "$_zcompdump" &!
+fi
+unset _zcompdump _zcompdump_stale
 
 # Lazy-loaded functions
 typeset -A __lazy_function_files
@@ -212,29 +206,30 @@ unset __lazy_fn __lazy_file __lazy_function_files
 
 # Completions (load only for installed commands)
 for file in "$HOME"/dotfiles/zsh/completions/*.zsh(N); do
-  cmd="${${file:t}%.zsh}"
-  command -v "$cmd" >/dev/null 2>&1 && source "$file"
+  (( $+commands[${${file:t}%.zsh}] )) && source "$file"
 done
-unset cmd
+unset file
 
-if [[ -x "/home/linuxbrew/.linuxbrew/bin/fzf" ]]; then
-  _fzf_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/fzf-init.zsh"
-  if [[ ! -s "$_fzf_cache" || "/home/linuxbrew/.linuxbrew/bin/fzf" -nt "$_fzf_cache" ]]; then
-    mkdir -p "${_fzf_cache:h}"
-    /home/linuxbrew/.linuxbrew/bin/fzf --zsh >| "$_fzf_cache" 2>/dev/null
+# fzf: keep Ctrl+T / Alt+C, leave Ctrl+R to Atuin.
+if (( $+commands[fzf] )); then
+  _fzf_cache="$ZSH_CACHE_DIR/fzf-init.zsh"
+  if [[ ! -s "$_fzf_cache" || "${commands[fzf]}" -nt "$_fzf_cache" ]]; then
+    "${commands[fzf]}" --zsh >| "$_fzf_cache" 2>/dev/null
   fi
-  __source_if_exists "$_fzf_cache"
+  FZF_CTRL_R_COMMAND= __source_if_exists "$_fzf_cache"
   unset _fzf_cache
 fi
 __source_if_exists "$HOME/.cargo/env"
 
 # Zoxide
 if (( $+commands[zoxide] )); then
-  _zoxide_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zoxide-init.zsh"
+  _zoxide_cache="$ZSH_CACHE_DIR/zoxide-init.zsh"
   if [[ ! -s "$_zoxide_cache" || "${commands[zoxide]}" -nt "$_zoxide_cache" ]]; then
-    mkdir -p "${_zoxide_cache:h}"
     "${commands[zoxide]}" init zsh >| "$_zoxide_cache" 2>/dev/null
   fi
   __source_if_exists "$_zoxide_cache"
   unset _zoxide_cache
 fi
+
+# Machine-specific config (not tracked)
+__source_if_exists "$HOME/.zshrc.local"

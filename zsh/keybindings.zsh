@@ -88,6 +88,8 @@ bindkey $'\e[C' handle-right-arrow
 bindkey $'\e[D' handle-left-arrow
 bindkey $'\e[A' handle-up-arrow
 bindkey $'\e[B' handle-down-arrow
+bindkey $'\eOA' handle-up-arrow
+bindkey $'\eOB' handle-down-arrow
 
 for key kcap seq mode widget in \
     sleft   kLFT   $'\e[1;2D' select   backward-char \
