@@ -22,6 +22,7 @@ homebrew_config:
     - jq
     - yq
     - restic
+    - zellij
 
 shell_paths:
   - /usr/bin/zsh
@@ -41,15 +42,9 @@ system_packages:
 config_dirs:
   - atuin
   - infisical
+  - zellij
 
 # Dotfiles to be linked
 symlink_dotfiles:
   - .zshrc
   - .zshenv
-  - .tmux.conf
-
-tpm_config:
-  repo: "https://github.com/tmux-plugins/tpm"
-  version: "v3.1.0"
-  install_path: "{{ ansible_env.HOME }}/.tmux/plugins/tpm"
-  plugins_path: "{{ ansible_env.HOME }}/.tmux/plugins"

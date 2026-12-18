@@ -17,3 +17,6 @@ test-logs/
 .hosts
 !.hosts.example
 *.retry
+
+# Zellij plugins (downloaded by ansible/roles/zellij)
+config/zellij/plugins/*.wasm

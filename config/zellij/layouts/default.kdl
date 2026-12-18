@@ -1,0 +1,51 @@
+layout {
+    default_tab_template {
+        children
+        pane size=1 borderless=true {
+            plugin location="file:~/.config/zellij/plugins/zjstatus.wasm" {
+                format_left   "{mode}#[fg=#7E9CD8,bold] {session} {tabs}"
+                format_center ""
+                format_right  "{command_git_branch}{datetime}"
+                format_space  ""
+
+                hide_frame_for_single_pane "true"
+
+                mode_normal        "#[bg=#7E9CD8,fg=#16161D,bold] NORMAL "
+                mode_locked        "#[bg=#727169,fg=#16161D,bold] LOCKED "
+                mode_pane          "#[bg=#98BB6C,fg=#16161D,bold] PANE "
+                mode_tab           "#[bg=#957FB8,fg=#16161D,bold] TAB "
+                mode_resize        "#[bg=#E6C384,fg=#16161D,bold] RESIZE "
+                mode_move          "#[bg=#E6C384,fg=#16161D,bold] MOVE "
+                mode_scroll        "#[bg=#7AA89F,fg=#16161D,bold] SCROLL "
+                mode_search        "#[bg=#7AA89F,fg=#16161D,bold] SEARCH "
+                mode_enter_search  "#[bg=#7AA89F,fg=#16161D,bold] SEARCH "
+                mode_session       "#[bg=#C34043,fg=#DCD7BA,bold] SESSION "
+                mode_rename_tab    "#[bg=#957FB8,fg=#16161D,bold] RENAME "
+                mode_rename_pane   "#[bg=#98BB6C,fg=#16161D,bold] RENAME "
+                mode_tmux          "#[bg=#FF9E3B,fg=#16161D,bold] TMUX "
+                mode_default_to_mode "normal"
+
+                tab_normal              "#[fg=#727169] {index}:{name} "
+                tab_normal_fullscreen   "#[fg=#727169] {index}:{name} [] "
+                tab_normal_sync         "#[fg=#727169] {index}:{name} <> "
+                tab_active              "#[fg=#DCD7BA,bold] {index}:{name} {floating_indicator}"
+                tab_active_fullscreen   "#[fg=#DCD7BA,bold] {index}:{name} {fullscreen_indicator}"
+                tab_active_sync         "#[fg=#DCD7BA,bold] {index}:{name} {sync_indicator}"
+                tab_rename              "#[fg=#957FB8,bold] {index}:{name} "
+                tab_sync_indicator       "<> "
+                tab_fullscreen_indicator "[] "
+                tab_floating_indicator   "⬚ "
+
+                command_git_branch_command    "git rev-parse --abbrev-ref HEAD"
+                command_git_branch_format     "#[fg=#7FB4CA] {stdout} "
+                command_git_branch_interval   "10"
+                command_git_branch_rendermode "static"
+                command_git_branch_cwd        "{focused_pane_cwd}"
+
+                datetime          "#[fg=#727169] {format} "
+                datetime_format   "%a %d %b %H:%M"
+                datetime_timezone "Asia/Jakarta"
+            }
+        }
+    }
+}

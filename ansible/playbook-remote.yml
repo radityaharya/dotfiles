@@ -50,8 +50,8 @@
       tags: ['dotfiles']
     - role: shell
       tags: ['shell']
-    - role: tpm
-      tags: ['tpm']
+    - role: zellij
+      tags: ['zellij']
     - role: atuin
       tags: ['atuin']
     - role: dev

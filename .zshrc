@@ -178,31 +178,38 @@ unset _zcompdump _zcompdump_stale
 typeset -A __lazy_function_files
 __lazy_function_files=(
   cd "$HOME/dotfiles/zsh/functions/cd.zsh"
-  d-restart "$HOME/dotfiles/zsh/functions/docker.zsh"
-  d-stop "$HOME/dotfiles/zsh/functions/docker.zsh"
-  d-start "$HOME/dotfiles/zsh/functions/docker.zsh"
-  d-logs "$HOME/dotfiles/zsh/functions/docker.zsh"
-  d-exec "$HOME/dotfiles/zsh/functions/docker.zsh"
-  d-rm "$HOME/dotfiles/zsh/functions/docker.zsh"
-  d-rmi "$HOME/dotfiles/zsh/functions/docker.zsh"
-  d-ps "$HOME/dotfiles/zsh/functions/docker.zsh"
-  d-psa "$HOME/dotfiles/zsh/functions/docker.zsh"
   dotenv "$HOME/dotfiles/zsh/functions/dotenv.zsh"
   jctl "$HOME/dotfiles/zsh/functions/journalctl.zsh"
   venv "$HOME/dotfiles/zsh/functions/python.zsh"
   rc-mount "$HOME/dotfiles/zsh/functions/rclone.zsh"
   rc-copy "$HOME/dotfiles/zsh/functions/rclone.zsh"
-  t "$HOME/dotfiles/zsh/functions/tmux.zsh"
-  tk "$HOME/dotfiles/zsh/functions/tmux.zsh"
-  tkall "$HOME/dotfiles/zsh/functions/tmux.zsh"
-  tls "$HOME/dotfiles/zsh/functions/tmux.zsh"
-  trn "$HOME/dotfiles/zsh/functions/tmux.zsh"
 )
 
 for __lazy_fn __lazy_file in ${(kv)__lazy_function_files}; do
   eval "${__lazy_fn}() { __lazy_source_and_run '${__lazy_file}' '${__lazy_fn}' \"\$@\"; }"
 done
 unset __lazy_fn __lazy_file __lazy_function_files
+
+# Workflow functions (small, sourced after compinit so their compdefs register)
+__source_if_exists "$HOME/dotfiles/zsh/functions/docker.zsh"
+__source_if_exists "$HOME/dotfiles/zsh/functions/dev.zsh"
+__source_if_exists "$HOME/dotfiles/zsh/functions/zellij.zsh"
+__source_if_exists "$HOME/dotfiles/zsh/zellij-tabs.zsh"
+
+# List the folder after every directory change (cd, z, ds, ...); summarize huge ones.
+__auto_ls() {
+  [[ -o interactive && -z "$__auto_ls_off" ]] || return
+  local -a entries=(*(N))
+  if (( $#entries > 120 )); then
+    print -P "%F{8}${#entries} entries%f"
+  elif (( $+commands[eza] )); then
+    eza --group-directories-first --icons=auto --grid --width="${COLUMNS:-80}"
+  else
+    ls --color=auto
+  fi
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook chpwd __auto_ls
 
 # Completions (load only for installed commands)
 for file in "$HOME"/dotfiles/zsh/completions/*.zsh(N); do

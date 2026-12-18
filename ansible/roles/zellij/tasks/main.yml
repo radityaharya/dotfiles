@@ -1,0 +1,13 @@
+---
+- name: Ensure Zellij plugin directory exists
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/dotfiles/config/zellij/plugins"
+    state: directory
+    mode: "0755"
+
+- name: Download zjstatus {{ zellij_zjstatus_version }}
+  ansible.builtin.get_url:
+    url: "https://github.com/dj95/zjstatus/releases/download/{{ zellij_zjstatus_version }}/zjstatus.wasm"
+    dest: "{{ ansible_env.HOME }}/dotfiles/config/zellij/plugins/zjstatus.wasm"
+    checksum: "sha256:{{ zellij_zjstatus_sha256 }}"
+    mode: "0644"
