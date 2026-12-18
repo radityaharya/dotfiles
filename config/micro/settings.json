@@ -1,0 +1,28 @@
+{
+    "autosu": true,
+    "clipboard": "terminal",
+    "colorscheme": "one-dark",
+    "diffgutter": true,
+    "eofnewline": true,
+    "hlsearch": true,
+    "mkparents": true,
+    "parsecursor": true,
+    "rmtrailingws": true,
+    "savecursor": true,
+    "saveundo": true,
+    "scrollbar": true,
+    "softwrap": true,
+    "tabsize": 2,
+    "tabstospaces": true,
+    "wordwrap": true,
+    "*.go": {
+        "tabstospaces": false,
+        "tabsize": 4
+    },
+    "*.py": {
+        "tabsize": 4
+    },
+    "*Makefile": {
+        "tabstospaces": false
+    }
+}

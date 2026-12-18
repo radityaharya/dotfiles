@@ -20,3 +20,8 @@ test-logs/
 
 # Zellij plugins (downloaded by ansible/roles/zellij)
 config/zellij/plugins/*.wasm
+
+# micro runtime state
+config/micro/backups/
+config/micro/buffers/
+config/micro/plug/

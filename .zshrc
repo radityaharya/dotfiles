@@ -5,6 +5,7 @@ export GPG_TTY="${TTY:-$(tty)}"
 export FLYCTL_INSTALL="$HOME/.fly"
 export PNPM_HOME="$HOME/.local/share/pnpm"
 export BUN_INSTALL="$HOME/.bun"
+export EDITOR=micro VISUAL=micro
 export ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 
 typeset -U path PATH fpath

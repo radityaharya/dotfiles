@@ -1,0 +1,10 @@
+{
+    "Ctrl-o": "Save",
+    "Ctrl-x": "Quit",
+    "Ctrl-w": "Find",
+    "Ctrl-k": "CutLine",
+    "Ctrl-u": "Paste",
+    "Ctrl-/": "lua:comment.comment",
+    "CtrlUnderscore": "lua:comment.comment",
+    "Alt-x": "Cut"
+}

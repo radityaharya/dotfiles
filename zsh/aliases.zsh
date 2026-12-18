@@ -1,6 +1,7 @@
 # Aliases
 
 alias c='clear'
+alias nano='micro'
 alias ls='eza'
 alias la='eza -la'
 alias l='eza -la'
@@ -30,3 +31,13 @@ alias aif="aichat --role %functions%"
 alias run="aichat -e"
 alias python="python3"
 alias .-="cd -"
+
+# `sudo nano FILE` -> sudoedit: edits a temp copy as you (your micro config), writes back as root.
+sudo() {
+  if [[ "$1" == (nano|micro) ]]; then
+    shift
+    command sudo -e "$@"
+  else
+    command sudo "$@"
+  fi
+}

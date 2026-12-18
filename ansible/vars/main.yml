@@ -23,6 +23,7 @@ homebrew_config:
     - yq
     - restic
     - zellij
+    - micro
 
 shell_paths:
   - /usr/bin/zsh
@@ -43,6 +44,7 @@ config_dirs:
   - atuin
   - infisical
   - zellij
+  - micro
 
 # Dotfiles to be linked
 symlink_dotfiles:
