@@ -180,8 +180,6 @@ typeset -A __lazy_function_files
 __lazy_function_files=(
   cd "$HOME/dotfiles/zsh/functions/cd.zsh"
   dotenv "$HOME/dotfiles/zsh/functions/dotenv.zsh"
-  jctl "$HOME/dotfiles/zsh/functions/journalctl.zsh"
-  venv "$HOME/dotfiles/zsh/functions/python.zsh"
   rc-mount "$HOME/dotfiles/zsh/functions/rclone.zsh"
   rc-copy "$HOME/dotfiles/zsh/functions/rclone.zsh"
 )
@@ -195,6 +193,8 @@ unset __lazy_fn __lazy_file __lazy_function_files
 __source_if_exists "$HOME/dotfiles/zsh/functions/docker.zsh"
 __source_if_exists "$HOME/dotfiles/zsh/functions/dev.zsh"
 __source_if_exists "$HOME/dotfiles/zsh/functions/zellij.zsh"
+__source_if_exists "$HOME/dotfiles/zsh/functions/journalctl.zsh"
+__source_if_exists "$HOME/dotfiles/zsh/functions/python.zsh"
 __source_if_exists "$HOME/dotfiles/zsh/zellij-tabs.zsh"
 
 # List the folder after every directory change (cd, z, ds, ...); summarize huge ones.
@@ -211,6 +211,27 @@ __auto_ls() {
 }
 autoload -Uz add-zsh-hook
 add-zsh-hook chpwd __auto_ls
+
+# Activate a project's .venv on entering it; deactivate on leaving (only venvs we activated).
+__auto_venv() {
+  local dir="$PWD" found=""
+  while [[ "$dir" != "/" ]]; do
+    if [[ -f "$dir/.venv/bin/activate" ]]; then found="$dir"; break; fi
+    dir="${dir:h}"
+  done
+  if [[ -n "$found" ]]; then
+    [[ "$VIRTUAL_ENV" == "$found/.venv" ]] && return
+    [[ -n "$VIRTUAL_ENV" && -z "$__auto_venv_dir" ]] && return  # respect a manually activated venv
+    source "$found/.venv/bin/activate"
+    __auto_venv_dir="$found"
+  elif [[ -n "$__auto_venv_dir" && -n "$VIRTUAL_ENV" ]]; then
+    [[ "$PWD/" == "$__auto_venv_dir/"* ]] && return
+    (( $+functions[deactivate] )) && deactivate
+    unset __auto_venv_dir
+  fi
+}
+add-zsh-hook chpwd __auto_venv
+__auto_venv
 
 # Completions (load only for installed commands)
 for file in "$HOME"/dotfiles/zsh/completions/*.zsh(N); do
