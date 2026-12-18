@@ -63,22 +63,33 @@ setup_dotfiles() {
   echo -e "${GREEN}Dotfiles repository is ready.${NC}"
 }
 
+ANSIBLE_CORE_MIN="2.19"
+
+ansible_is_current() {
+  command -v ansible &>/dev/null || return 1
+  local current
+  current=$(ansible --version | head -1 | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)
+  [ "$(printf '%s\n%s\n' "$ANSIBLE_CORE_MIN" "$current" | sort -V | head -1)" = "$ANSIBLE_CORE_MIN" ]
+}
+
 install_ansible() {
-  if ! command -v ansible &>/dev/null; then
-    echo -e "${YELLOW}Installing Ansible...${NC}"
-    sudo apt-get update
-    sudo apt-get install -y ansible
+  export PATH="$HOME/.local/bin:$PATH"
+
+  if ! ansible_is_current; then
+    echo -e "${YELLOW}Installing Ansible (core >= ${ANSIBLE_CORE_MIN}) via pipx...${NC}"
+    if ! command -v pipx &>/dev/null; then
+      sudo apt-get update
+      sudo apt-get install -y pipx
+    fi
+    pipx install --force --include-deps ansible
     echo -e "${GREEN}Ansible installed successfully.${NC}"
   else
     echo -e "${GREEN}Ansible is already installed.${NC}"
   fi
 
   echo -e "${YELLOW}Installing required Ansible collections...${NC}"
-  ansible-galaxy collection install -r "$(pwd)/ansible/requirements.yml"
+  ansible-galaxy collection install --upgrade -r "$(pwd)/ansible/requirements.yml"
   echo -e "${GREEN}Ansible collections installed successfully.${NC}"
-  echo -e "${YELLOW}Installing required Ansible roles...${NC}"
-  ansible-galaxy role install -r "$(pwd)/ansible/requirements.yml"
-  echo -e "${GREEN}Ansible roles installed successfully.${NC}"
 }
 
 run_ansible() {

@@ -3,7 +3,7 @@
   block:
     - name: Configure environment
       ansible.builtin.set_fact:
-        node_version: "23"
+        node_version: "26"
 
     - name: Install curl
       ansible.builtin.apt:
@@ -11,44 +11,43 @@
         state: present
       become: true
 
+    - name: Check NodeSource repository version
+      ansible.builtin.command: grep -q "node_{{ node_version }}.x" /etc/apt/sources.list.d/nodesource.sources
+      register: nodesource_repo
+      changed_when: false
+      failed_when: false
+
     - name: Download NodeSource setup script
       ansible.builtin.get_url:
         url: "https://deb.nodesource.com/setup_{{ node_version }}.x"
         dest: /tmp/nodesource_setup.sh
         mode: '0755'
-      when: not ansible_check_mode
+      when: nodesource_repo.rc != 0 and not ansible_check_mode
 
     - name: Run NodeSource setup script
       ansible.builtin.command: bash /tmp/nodesource_setup.sh
       become: true
-      changed_when: false
-      when: not ansible_check_mode
+      changed_when: true
+      when: nodesource_repo.rc != 0 and not ansible_check_mode
 
     - name: Install Node.js
       ansible.builtin.apt:
         name: nodejs
-        state: present
+        state: latest # noqa package-latest
         update_cache: true
       become: true
       register: nodejs_install
 
-    - name: Setup PNPM
-      ansible.builtin.shell: |
-        if ! command -v pnpm &> /dev/null; then
-          npm install -g pnpm
-          echo "changed"
-        fi
-      register: pnpm_install
-      changed_when: pnpm_install.stdout is search("changed")
-
-    - name: Install bun
-      ansible.builtin.shell: |
-        if ! command -v bun &> /dev/null; then
-          npm install -g bun
-          echo "changed"
-        fi
-      register: bun_install
-      changed_when: bun_install.stdout is search("changed")
+    - name: Install global npm packages
+      community.general.npm:
+        name: "{{ item }}"
+        global: true
+        state: latest
+      become: true
+      loop:
+        - pnpm
+        - bun
+      register: npm_install
 
   rescue:
     - name: Debug installation failures
@@ -56,5 +55,4 @@
         msg: |
           Installation failed:
           Node.js: {{ nodejs_install.failed | default(false) }}
-          PNPM: {{ pnpm_install.failed | default(false) }}
-          Bun: {{ bun_install.failed | default(false) }}
+          npm packages: {{ npm_install.failed | default(false) }}

@@ -52,17 +52,10 @@
 
 - name: Manage Homebrew packages
   block:
-    - name: Get list of installed Homebrew packages
-      ansible.builtin.command: "{{ homebrew_config.paths.bin }}/brew list --formula"
-      register: installed_brew_packages
-      changed_when: false
-      environment:
-        PATH: "{{ homebrew_config.paths.bin }}:{{ ansible_env.PATH }}"
-
     - name: Install and update Homebrew packages
       community.general.homebrew:
-        name: "{{ item }}"
-        state: present
+        name: "{{ homebrew_config.packages }}"
+        state: latest
         update_homebrew: true
         path: "{{ homebrew_config.paths.bin }}"
       environment:
@@ -70,7 +63,6 @@
         HOMEBREW_PREFIX: "{{ homebrew_config.paths.prefix }}"
         HOMEBREW_CELLAR: "{{ homebrew_config.paths.cellar }}"
         HOMEBREW_REPOSITORY: "{{ homebrew_config.paths.repository }}"
-      loop: "{{ homebrew_config.packages }}"
       register: brew_install
       retries: 3
       delay: 5

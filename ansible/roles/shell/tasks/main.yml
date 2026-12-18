@@ -18,9 +18,7 @@
     line: "{{ item }}"
     state: present
   become: true
-  with_items:
-    - /usr/bin/zsh
-    - /bin/zsh
+  loop: "{{ shell_paths }}"
 
 - name: Change default shell to Zsh
   ansible.builtin.user:

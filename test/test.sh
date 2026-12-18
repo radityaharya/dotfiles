@@ -5,7 +5,7 @@ set -e
 echo "Building and running tests..."
 docker compose -f test/docker-compose.yml up --build --abort-on-container-exit
 
-CONTAINER_ID=$(docker compose ps -q dotfiles-test)
+CONTAINER_ID=$(docker compose -f test/docker-compose.yml ps -aq dotfiles-test)
 if [ -n "$CONTAINER_ID" ]; then
   EXIT_CODE=$(docker inspect "$CONTAINER_ID" -f '{{.State.ExitCode}}')
 else

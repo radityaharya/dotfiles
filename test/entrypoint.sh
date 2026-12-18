@@ -7,14 +7,8 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-echo -e "${YELLOW}Verifying Ansible collections and roles...${NC}"
-ansible-galaxy collection list | grep -q "community.general" || {
-  echo -e "${RED}Required Ansible collections not found. Installing...${NC}"
-  ansible-galaxy collection install -r /home/testuser/dotfiles/ansible/requirements.yml
-}
-
-echo -e "${YELLOW}Installing required Ansible roles...${NC}"
-ansible-galaxy role install -r /home/testuser/dotfiles/ansible/requirements.yml
+echo -e "${YELLOW}Installing required Ansible collections...${NC}"
+ansible-galaxy collection install --upgrade -r /home/testuser/dotfiles/ansible/requirements.yml
 
 echo -e "${YELLOW}Running ansible-lint checks...${NC}"
 ansible-lint /home/testuser/dotfiles/ansible/playbook.yml || {

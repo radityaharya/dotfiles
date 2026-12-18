@@ -16,11 +16,11 @@ RUN apt-get update && apt-get install -y \
   ca-certificates \
   build-essential \
   procps \
-  ansible \
+  pipx \
   python3-apt \
-  ansible-lint \
   && rm -rf /var/lib/apt/lists/* \
-  && ansible-galaxy collection install community.general
+  && PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install --include-deps ansible \
+  && PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install ansible-lint
 
 RUN locale-gen en_US.UTF-8
 ENV LANG=en_US.UTF-8

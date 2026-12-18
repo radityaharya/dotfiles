@@ -5,7 +5,6 @@ skip_list:
   - risky-file-permissions
   - risky-shell-pipe
   - var-naming[no-role-prefix]
-  - yaml[line-length]
 
 exclude_paths:
   - .git/
@@ -13,5 +12,3 @@ exclude_paths:
   - test/
 
 quiet: true
-
-parseable: true

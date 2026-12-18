@@ -1,6 +1,5 @@
 # Aliases
 
-alias vim='nvim'
 alias c='clear'
 alias ls='eza'
 alias la='eza -la'
