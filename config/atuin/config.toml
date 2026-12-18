@@ -198,12 +198,6 @@ enter_accept = true
 # Defaults to true. If disabled, using the up/down key won't exit the TUI when scrolled past the first/last entry.
 # scroll_exits = false
 
-[sync]
-# Enable sync v2 by default
-# This ensures that sync v2 is enabled for new installs only
-# In a later release it will become the default across the board
-records = true
-
 [preview]
 ## which preview strategy to use to calculate the preview height (respects max_preview_height).
 ## possible values: auto, static
@@ -212,11 +206,13 @@ records = true
 # strategy = "auto"
 
 [daemon]
-## Enables using the daemon to sync. Requires the daemon to be running in the background. Start it with `atuin daemon`
-#enabled = true
+## Run history writes and sync through the background daemon instead of a
+## per-command sync. The shell starts it automatically when it isn't running.
+enabled = true
+autostart = true
 
 ## How often the daemon should sync in seconds
-#sync_frequency = 10
+sync_frequency = 60
 
 ## The path to the unix socket used by the daemon (on unix systems)
 ## linux/mac: $HOME/.local/share/atuin/atuin.sock
@@ -230,6 +226,3 @@ records = true
 
 ## The port that should be used for TCP on non unix systems
 # tcp_port = 8889
-
-[dotfiles]
-enabled = true

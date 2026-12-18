@@ -1,7 +1,43 @@
 ---
+- name: Get installed Atuin version
+  ansible.builtin.command: "{{ atuin_install_dir }}/atuin --version"
+  register: atuin_installed_version
+  changed_when: false
+  failed_when: false
+
+- name: Install Atuin {{ atuin_version }}
+  when: atuin_version not in (atuin_installed_version.stdout | default(''))
+  block:
+    - name: Ensure install directory exists
+      ansible.builtin.file:
+        path: "{{ atuin_install_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download Atuin release
+      ansible.builtin.get_url:
+        url: "{{ atuin_release_url }}/{{ atuin_asset }}.tar.gz"
+        dest: "/tmp/{{ atuin_asset }}.tar.gz"
+        checksum: "sha256:{{ atuin_release_url }}/{{ atuin_asset }}.tar.gz.sha256"
+        mode: "0644"
+
+    - name: Extract Atuin binary
+      ansible.builtin.unarchive:
+        src: "/tmp/{{ atuin_asset }}.tar.gz"
+        dest: "{{ atuin_install_dir }}"
+        remote_src: true
+        include: ["{{ atuin_asset }}/atuin"]
+        extra_opts: ["--strip-components=1"]
+        mode: "0755"
+
+    - name: Restart Atuin daemon to pick up the new binary
+      ansible.builtin.command: "{{ atuin_install_dir }}/atuin daemon restart"
+      changed_when: true
+      failed_when: false
+
 - name: Check if Atuin is installed
   ansible.builtin.stat:
-    path: "{{ homebrew_config.paths.bin }}/atuin"
+    path: "{{ atuin_install_dir }}/atuin"
   register: atuin_binary
 
 - name: Configure and sync Atuin
@@ -46,7 +82,15 @@
 
         - name: Login to Atuin
           ansible.builtin.command:
-            cmd: atuin login -u "{{ atuin_credentials.username }}" -p "{{ atuin_credentials.password }}" -k "{{ atuin_credentials.key }}"
+            argv:
+              - "{{ atuin_install_dir }}/atuin"
+              - login
+              - -u
+              - "{{ atuin_credentials.username }}"
+              - -p
+              - "{{ atuin_credentials.password }}"
+              - -k
+              - "{{ atuin_credentials.key }}"
           register: login_result
           changed_when: login_result.rc == 0
           no_log: true
@@ -54,11 +98,11 @@
     - name: Sync and verify
       block:
         - name: Sync Atuin history
-          ansible.builtin.command: atuin sync
+          ansible.builtin.command: "{{ atuin_install_dir }}/atuin sync"
           changed_when: false
 
         - name: Get Atuin status
-          ansible.builtin.command: atuin status
+          ansible.builtin.command: "{{ atuin_install_dir }}/atuin status"
           register: atuin_status
           changed_when: false
 

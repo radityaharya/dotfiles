@@ -2,3 +2,10 @@
 atuin_username: ""
 atuin_password: ""
 atuin_key: ""
+
+# Installed from GitHub releases; Homebrew lags behind upstream.
+atuin_version: "18.29.0"
+atuin_install_dir: "{{ ansible_env.HOME }}/.local/bin"
+atuin_arch: "{{ 'aarch64' if ansible_architecture in ['aarch64', 'arm64'] else 'x86_64' }}"
+atuin_asset: "atuin-{{ atuin_arch }}-unknown-linux-gnu"
+atuin_release_url: "https://github.com/atuinsh/atuin/releases/download/v{{ atuin_version }}"

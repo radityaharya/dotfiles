@@ -1,11 +1,15 @@
-if ! command -v atuin >/dev/null 2>&1; then
-  return
+(( $+commands[atuin] )) || return
+
+# atuin init spawns `atuin uuid` when no session is set; generate a UUIDv7-shaped id in-shell instead.
+if [[ -z "${ATUIN_SESSION:-}" || "${ATUIN_SHLVL:-}" != "$SHLVL" ]]; then
+  export ATUIN_SESSION="$(__uuid7)"
+  export ATUIN_SHLVL=$SHLVL
 fi
 
-_atuin_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/atuin-init.zsh"
-mkdir -p "${_atuin_cache:h}"
-if [[ ! -s "$_atuin_cache" || "${commands[atuin]}" -nt "$_atuin_cache" ]]; then
-  "${commands[atuin]}" init zsh >| "$_atuin_cache" 2>/dev/null
+_atuin_cache="$ZSH_CACHE_DIR/atuin-init.zsh"
+if [[ ! -s "$_atuin_cache" || "${commands[atuin]}" -nt "$_atuin_cache" || "${(%):-%x}" -nt "$_atuin_cache" ]]; then
+  # Ctrl+R opens Atuin; the up arrow stays on inline history (see keybindings.zsh).
+  "${commands[atuin]}" init zsh --disable-up-arrow >| "$_atuin_cache" 2>/dev/null
 fi
 [[ -s "$_atuin_cache" ]] && source "$_atuin_cache"
 unset _atuin_cache
