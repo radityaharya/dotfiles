@@ -8,8 +8,8 @@ fi
 
 _atuin_cache="$ZSH_CACHE_DIR/atuin-init.zsh"
 if [[ ! -s "$_atuin_cache" || "${commands[atuin]}" -nt "$_atuin_cache" || "${(%):-%x}" -nt "$_atuin_cache" ]]; then
-  # Ctrl+R opens Atuin; the up arrow stays on inline history (see keybindings.zsh).
-  "${commands[atuin]}" init zsh --disable-up-arrow >| "$_atuin_cache" 2>/dev/null
+  # Ctrl+R and the up arrow both open Atuin's interactive history search.
+  "${commands[atuin]}" init zsh >| "$_atuin_cache" 2>/dev/null
 fi
 [[ -s "$_atuin_cache" ]] && source "$_atuin_cache"
 unset _atuin_cache

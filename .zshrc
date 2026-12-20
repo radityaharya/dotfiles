@@ -136,6 +136,11 @@ __source_if_exists "$HOME/dotfiles/zsh/atuin.zsh"
 
 # Keybindings
 __source_if_exists "$HOME/dotfiles/zsh/keybindings.zsh"
+# Keep Atuin's interactive history picker on Up after custom arrow handlers load.
+if (( $+commands[atuin] )); then
+  bindkey '^[[A' atuin-up-search
+  bindkey $'\eOA' atuin-up-search
+fi
 
 # Configs
 __source_if_exists "$HOME/dotfiles/zsh/config/history.zsh"
