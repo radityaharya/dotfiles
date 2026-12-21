@@ -24,25 +24,16 @@ banner() {
 }
 
 countdown() {
-  echo -e "${YELLOW}Installation will begin in 5 seconds...${NC}"
-  echo -e "${YELLOW}Press Ctrl+C to cancel${NC}"
+  trap 'echo -e "\n${RED}Installation cancelled${NC}"; exit 130' INT
+  echo -e "${YELLOW}Installation will begin in 5 seconds... Press Ctrl+C to cancel${NC}"
 
-  if [ -t 0 ]; then
-    for i in {5..1}; do
-      echo -ne "\r$i "
-      read -t 1 -n 1 key 2>/dev/null || true
-      if [ $? -eq 0 ]; then
-        echo -e "\n${RED}Installation cancelled${NC}"
-        exit 1
-      fi
-    done
-  else
-    for i in {5..1}; do
-      echo -ne "\r$i "
-      sleep 1
-    done
-  fi
-  echo
+  local i
+  for i in 5 4 3 2 1; do
+    printf '\r  %s ' "$i"
+    sleep 1
+  done
+  printf '\r    \r'
+  trap - INT
 }
 
 setup_dotfiles() {
@@ -51,16 +42,32 @@ setup_dotfiles() {
   if [ ! -d "$dotfiles_dir" ]; then
     echo -e "${YELLOW}Cloning dotfiles repository...${NC}"
     git clone https://github.com/radityaharya/dotfiles "$dotfiles_dir"
+    return
   fi
 
   cd "$dotfiles_dir"
 
-  if [[ -n "$(git status --porcelain)" ]]; then
-    git stash --include-untracked
+  local branch
+  branch=$(git symbolic-ref --short -q HEAD || true)
+  if [ "$branch" != "main" ]; then
+    echo -e "${YELLOW}Checkout is on '${branch:-detached HEAD}', not main; skipping update.${NC}"
+    return
   fi
-  git pull origin main
 
-  echo -e "${GREEN}Dotfiles repository is ready.${NC}"
+  echo -e "${YELLOW}Updating dotfiles repository...${NC}"
+  if git pull --ff-only --autostash origin main; then
+    echo -e "${GREEN}Dotfiles repository is up to date ($(git rev-parse --short HEAD)).${NC}"
+  else
+    echo -e "${YELLOW}Could not fast-forward (local commits or conflicts); continuing with the current checkout.${NC}"
+  fi
+}
+
+# Run the freshly pulled installer instead of this (possibly outdated) copy; bash must not
+# keep reading a script that git just rewrote, and `curl | bash` has no file to re-run.
+reexec_latest() {
+  local latest="$HOME/dotfiles/install.sh"
+  [ -f "$latest" ] || return 0
+  DOTFILES_UPDATED=1 exec bash "$latest" "$@"
 }
 
 ANSIBLE_CORE_MIN="2.19"
@@ -85,6 +92,9 @@ install_ansible() {
     echo -e "${GREEN}Ansible installed successfully.${NC}"
   else
     echo -e "${GREEN}Ansible is already installed.${NC}"
+    if command -v pipx &>/dev/null; then
+      pipx upgrade --include-injected ansible 2>/dev/null || true
+    fi
   fi
 
   echo -e "${YELLOW}Installing required Ansible collections...${NC}"
@@ -99,24 +109,28 @@ run_ansible() {
 }
 
 main() {
-  banner
-  countdown
+  if [ -z "$DOTFILES_UPDATED" ]; then
+    banner
+    countdown
 
-  if ! command -v git &>/dev/null; then
-    echo -e "${YELLOW}Installing git...${NC}"
-    sudo apt-get update && sudo apt-get install -y git
+    if ! command -v git &>/dev/null; then
+      echo -e "${YELLOW}Installing git...${NC}"
+      sudo apt-get update && sudo apt-get install -y git
+    fi
+
+    if [ -z "$DOTFILES_TEST" ]; then
+      setup_dotfiles
+      reexec_latest "$@"
+    else
+      echo -e "${YELLOW}Skipping dotfiles setup...${NC}"
+    fi
   fi
 
-  if [ -z "$DOTFILES_TEST" ]; then
-    setup_dotfiles
-  else
-    echo -e "${YELLOW}Skipping dotfiles setup...${NC}"
-  fi
-
+  cd "$HOME/dotfiles"
   install_ansible
   run_ansible
 
   echo -e "${GREEN}Installation complete!${NC}"
 }
 
-main
+main "$@"

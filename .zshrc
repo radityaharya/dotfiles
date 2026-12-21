@@ -110,7 +110,7 @@ if [[ ! -d "$HOME/dotfiles" ]]; then
   print "Dotfiles repository not found. Cloning..."
   git clone https://github.com/radityaharya/dotfiles "$HOME/dotfiles"
   print "Dotfiles repository cloned successfully."
-  command sh "$HOME/dotfiles/install.sh"
+  command bash "$HOME/dotfiles/install.sh"
 fi
 
 # Homebrew
